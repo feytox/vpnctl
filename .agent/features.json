@@ -1,0 +1,47 @@
+[
+  {
+    "id": "install",
+    "description": "Установка и переприменение конфигурации (Docker, конфиги hysteria/xray, BBR, nftables, systemd-юниты, ACME-сертификат)",
+    "acceptance": [
+      "vpnctl install поднимает контейнеры hysteria и xray, сервер подписок vpnctl-sub и правила nftables vpnctl-net",
+      "vpnctl status показывает работающие контейнеры, юниты и валидный сертификат"
+    ],
+    "passes": false
+  },
+  {
+    "id": "clients-and-sub",
+    "description": "Управление клиентами (add, del, list, show) и выдача подписок для Hiddify",
+    "acceptance": [
+      "vpnctl add создает клиента и печатает рабочую ссылку подписки",
+      "Клиентская подписка парсится Hiddify (sing-box / ray2sing) и подключается по Hysteria2 и VLESS REALITY"
+    ],
+    "passes": false
+  },
+  {
+    "id": "rotate-and-sni",
+    "description": "Смена obfs-пароля salamander и SNI для маскировки REALITY",
+    "acceptance": [
+      "vpnctl sni показывает текущий SNI и кандидатов или меняет SNI на указанный домен",
+      "vpnctl rotate обновляет пароль salamander и SNI, старые записи перестают работать, новые приходят с обновлением подписки"
+    ],
+    "passes": false
+  },
+  {
+    "id": "relay",
+    "description": "Каскадный проброс (relay) трафика и подписок с российского VPS на зарубежный",
+    "acceptance": [
+      "vpnctl relay add настраивает nftables DNAT портов hy2 и gRPC на зарубежный сервер без копирования ключей",
+      "Подписка через relay-сервер забирает подписку зарубежного VPS и добавляет записи через себя в начало"
+    ],
+    "passes": false
+  },
+  {
+    "id": "self-update",
+    "description": "Обновление vpnctl из git (включая --check и --branch) как systemd-юнит",
+    "acceptance": [
+      "vpnctl update --check показывает изменения без побочных эффектов",
+      "vpnctl update пересобирает бинарник из выбранной ветки и переприменяет конфигурацию, переживая обрыв SSH"
+    ],
+    "passes": false
+  }
+]
