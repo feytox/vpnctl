@@ -123,13 +123,16 @@ func EnsureNft() {
 
 // MPTCP is off because Go 1.24+ listens with it by default and an MPTCP kernel
 // hole gives remote root; newer Xray turns it off itself, the pinned one does not.
-const sysctlConf = `# vpnctl: BBR for TCP from the server, bigger UDP buffers for QUIC, no MPTCP, forwarding for relays
+const sysctlConf = `# vpnctl: BBR for TCP from the server, bigger UDP buffers for QUIC, no MPTCP, forwarding for relays, faster dead TCP cleanup
 net.core.default_qdisc = fq
 net.ipv4.tcp_congestion_control = bbr
 net.core.rmem_max = 16777216
 net.core.wmem_max = 16777216
 net.mptcp.enabled = 0
 net.ipv4.ip_forward = 1
+net.ipv4.tcp_keepalive_time = 60
+net.ipv4.tcp_keepalive_intvl = 10
+net.ipv4.tcp_keepalive_probes = 6
 `
 
 func ApplySysctl() error {
@@ -157,6 +160,9 @@ func NftRules(s *state.State) string {
 	// fib: only packets addressed to this host, not container traffic passing through
 	for _, r := range s.Relays {
 		fmt.Fprintf(&b, "    meta nfproto ipv4 fib daddr type local udp dport %s dnat ip to %s:%d\n", r.LocalHop, r.Host, r.HyPort)
+		if r.LocalVision != 0 && r.VisionPort != 0 {
+			fmt.Fprintf(&b, "    meta nfproto ipv4 fib daddr type local tcp dport %d dnat ip to %s:%d\n", r.LocalVision, r.Host, r.VisionPort)
+		}
 		fmt.Fprintf(&b, "    meta nfproto ipv4 fib daddr type local tcp dport %d dnat ip to %s:%d\n", r.LocalGRPC, r.Host, r.GRPCPort)
 	}
 	b.WriteString("  }\n")
@@ -338,6 +344,7 @@ func OpenPorts(s *state.State) {
 	want := []string{
 		fmt.Sprintf("%d/udp", s.HyPort),
 		fmt.Sprintf("%d/tcp", s.XrayPort),
+		fmt.Sprintf("%d/tcp", s.VisionPort),
 		fmt.Sprintf("%d/tcp", s.GRPCPort),
 		fmt.Sprintf("%d/tcp", s.SubPort),
 		"80/tcp", // ACME http-01 for the subscription certificate

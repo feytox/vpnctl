@@ -22,6 +22,8 @@ func HysteriaConfig(s *state.State) string {
 	// sniGuard off: the certificate keeps the first SNI, and after `vpnctl sni` clients
 	// send another one; under salamander the SNI is not visible anyway
 	b.WriteString("tls:\n  cert: /etc/hysteria/cert.pem\n  key: /etc/hysteria/key.pem\n  sniGuard: disable\n")
+	b.WriteString("quic:\n  maxIdleTimeout: 120s\n")
+	b.WriteString("ignoreClientBandwidth: true\n")
 	fmt.Fprintf(&b, "obfs:\n  type: salamander\n  salamander:\n    password: %q\n", s.HyObfs)
 	b.WriteString("auth:\n  type: userpass\n  userpass:\n")
 	if len(s.Clients) == 0 {
@@ -35,10 +37,12 @@ func HysteriaConfig(s *state.State) string {
 }
 
 func XrayConfig(s *state.State) ([]byte, error) {
-	clients := []map[string]any{}
+	rawClients := []map[string]any{}
+	streamClients := []map[string]any{}
 	shortIDs := []string{}
 	for _, c := range s.Clients {
-		clients = append(clients, map[string]any{"id": c.UUID, "email": c.Name, "flow": ""})
+		rawClients = append(rawClients, map[string]any{"id": c.UUID, "email": c.Name, "flow": "xtls-rprx-vision"})
+		streamClients = append(streamClients, map[string]any{"id": c.UUID, "email": c.Name, "flow": ""})
 		shortIDs = append(shortIDs, c.ShortID)
 	}
 	if len(shortIDs) == 0 {
@@ -50,24 +54,34 @@ func XrayConfig(s *state.State) ([]byte, error) {
 		"privateKey":  s.RealityPriv,
 		"shortIds":    shortIDs,
 	}
-	inbound := func(tag string, port int, network string, settings map[string]any) map[string]any {
+	sockopt := map[string]any{
+		"tcpKeepAliveIdle":     30,
+		"tcpKeepAliveInterval": 10,
+		"tcpNoDelay":           true,
+	}
+	inbound := func(tag string, port int, network string, settings map[string]any, clients []map[string]any) map[string]any {
+		stream := map[string]any{
+			"network":         network,
+			"security":        "reality",
+			"realitySettings": reality,
+			"sockopt":         sockopt,
+		}
+		if settings != nil {
+			stream[network+"Settings"] = settings
+		}
 		return map[string]any{
-			"listen":   "0.0.0.0",
-			"port":     port,
-			"protocol": "vless",
-			"tag":      tag,
-			"settings": map[string]any{"clients": clients, "decryption": "none"},
-			"streamSettings": map[string]any{
-				"network":            network,
-				network + "Settings": settings,
-				"security":           "reality",
-				"realitySettings":    reality,
-			},
+			"listen":         "0.0.0.0",
+			"port":           port,
+			"protocol":       "vless",
+			"tag":            tag,
+			"settings":       map[string]any{"clients": clients, "decryption": "none"},
+			"streamSettings": stream,
 		}
 	}
 	inbounds := []any{
-		inbound("xhttp-in", s.XrayPort, "xhttp", map[string]any{"path": s.XHTTPPath}),
-		inbound("grpc-in", s.GRPCPort, "grpc", map[string]any{"serviceName": s.GRPCService}),
+		inbound("vision-in", s.VisionPort, "raw", nil, rawClients),
+		inbound("xhttp-in", s.XrayPort, "xhttp", map[string]any{"path": s.XHTTPPath}, streamClients),
+		inbound("grpc-in", s.GRPCPort, "grpc", map[string]any{"serviceName": s.GRPCService}, streamClients),
 	}
 	// the first outbound is the default one
 	outbounds := []any{

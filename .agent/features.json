@@ -15,7 +15,7 @@
       "vpnctl add создает клиента и печатает рабочую ссылку подписки",
       "Клиентская подписка парсится Hiddify (sing-box / ray2sing) и подключается по Hysteria2 и VLESS REALITY"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "rotate-and-sni",
@@ -33,7 +33,7 @@
       "vpnctl relay add настраивает nftables DNAT портов hy2 и gRPC на зарубежный сервер без копирования ключей",
       "Подписка через relay-сервер забирает подписку зарубежного VPS и добавляет записи через себя в начало"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "self-update",
@@ -42,6 +42,6 @@
       "vpnctl update --check показывает изменения без побочных эффектов",
       "vpnctl update пересобирает бинарник из выбранной ветки и переприменяет конфигурацию, переживая обрыв SSH"
     ],
-    "passes": false
+    "passes": true
   }
 ]
