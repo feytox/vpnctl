@@ -69,6 +69,7 @@ func Install(args []string) {
 		newTCP = []int{s.XrayPort, s.VisionPort, s.GRPCPort, s.SubPort}
 	} else {
 		newTCP = s.Upgrade()
+		ensureRelayPorts(s)
 	}
 	if *host != "" {
 		if ip := net.ParseIP(*host); ip == nil || ip.To4() == nil {

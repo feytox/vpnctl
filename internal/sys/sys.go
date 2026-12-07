@@ -160,6 +160,9 @@ func NftRules(s *state.State) string {
 	// fib: only packets addressed to this host, not container traffic passing through
 	for _, r := range s.Relays {
 		fmt.Fprintf(&b, "    meta nfproto ipv4 fib daddr type local udp dport %s dnat ip to %s:%d\n", r.LocalHop, r.Host, r.HyPort)
+		if r.LocalVision != 0 && r.VisionPort != 0 {
+			fmt.Fprintf(&b, "    meta nfproto ipv4 fib daddr type local tcp dport %d dnat ip to %s:%d\n", r.LocalVision, r.Host, r.VisionPort)
+		}
 		fmt.Fprintf(&b, "    meta nfproto ipv4 fib daddr type local tcp dport %d dnat ip to %s:%d\n", r.LocalGRPC, r.Host, r.GRPCPort)
 	}
 	b.WriteString("  }\n")

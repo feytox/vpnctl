@@ -96,6 +96,8 @@ func relayLink(link string, s *state.State, rl *state.Relay) string {
 	switch {
 	case scheme == "hysteria2" && first == strconv.Itoa(rl.HyPort):
 		newPorts = rl.LocalHop
+	case scheme == "vless" && rl.LocalVision != 0 && ports == strconv.Itoa(rl.VisionPort):
+		newPorts = strconv.Itoa(rl.LocalVision)
 	case scheme == "vless" && ports == strconv.Itoa(rl.GRPCPort):
 		newPorts = strconv.Itoa(rl.LocalGRPC)
 	default:

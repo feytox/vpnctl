@@ -87,13 +87,15 @@ type Relay struct {
 	Host string `json:"host"` // remote IPv4
 
 	// remote ports
-	HyPort   int `json:"hy_port"`
-	GRPCPort int `json:"grpc_port"`
-	SubPort  int `json:"sub_port"`
+	HyPort     int `json:"hy_port"`
+	VisionPort int `json:"vision_port,omitempty"`
+	GRPCPort   int `json:"grpc_port"`
+	SubPort    int `json:"sub_port"`
 
 	// local ports forwarded to the remote ones
-	LocalHop  string `json:"local_hop"` // UDP range -> HyPort
-	LocalGRPC int    `json:"local_grpc"`
+	LocalHop    string `json:"local_hop"` // UDP range -> HyPort
+	LocalVision int    `json:"local_vision,omitempty"`
+	LocalGRPC   int    `json:"local_grpc"`
 }
 
 // New returns a state with fresh secrets and default ports.
@@ -125,6 +127,11 @@ func (s *State) Upgrade() (newPorts []int) {
 	if s.VisionPort == 0 {
 		s.VisionPort = DefaultVisionPort
 		newPorts = append(newPorts, s.VisionPort)
+	}
+	for _, r := range s.Relays {
+		if r.VisionPort == 0 {
+			r.VisionPort = DefaultVisionPort
+		}
 	}
 	return newPorts
 }
