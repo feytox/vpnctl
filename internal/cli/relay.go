@@ -162,7 +162,7 @@ next:
 }
 
 func pickRelayTCP(s *state.State) int {
-	used := map[int]bool{80: true, s.XrayPort: true, s.GRPCPort: true, s.SubPort: true}
+	used := map[int]bool{80: true, s.XrayPort: true, s.VisionPort: true, s.GRPCPort: true, s.SubPort: true}
 	for _, r := range s.Relays {
 		used[r.LocalGRPC] = true
 	}

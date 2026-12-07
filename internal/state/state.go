@@ -68,6 +68,7 @@ type State struct {
 	// gRPC is the TCP variant sing-box based clients handle well; Hiddify's XHTTP is new.
 	GRPCPort    int    `json:"grpc_port"`
 	GRPCService string `json:"grpc_service"`
+	VisionPort  int    `json:"vision_port"`
 
 	SubPort int `json:"sub_port"`
 
@@ -106,7 +107,10 @@ func New(subPort int) *State {
 }
 
 // DefaultGRPCPort is not 8443: that is the subscription port.
-const DefaultGRPCPort = 2053
+const (
+	DefaultGRPCPort   = 2053
+	DefaultVisionPort = 2052
+)
 
 // Upgrade fills fields added after the state was created. It returns the
 // newly assigned TCP ports, so install can check they are free.
@@ -117,6 +121,10 @@ func (s *State) Upgrade() (newPorts []int) {
 	}
 	if s.GRPCService == "" {
 		s.GRPCService = gen.RandHex(6)
+	}
+	if s.VisionPort == 0 {
+		s.VisionPort = DefaultVisionPort
+		newPorts = append(newPorts, s.VisionPort)
 	}
 	return newPorts
 }

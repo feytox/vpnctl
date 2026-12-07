@@ -66,7 +66,7 @@ func Install(args []string) {
 	var newTCP []int // ports nobody of ours listens on yet
 	if fresh {
 		s = state.New(*subPort)
-		newTCP = []int{s.XrayPort, s.GRPCPort, s.SubPort}
+		newTCP = []int{s.XrayPort, s.VisionPort, s.GRPCPort, s.SubPort}
 	} else {
 		newTCP = s.Upgrade()
 	}
@@ -169,6 +169,7 @@ func Install(args []string) {
 	ui.Header("Готово")
 	ui.KV("сервер", fmt.Sprintf("%s (%s)", s.Name, s.Host))
 	ui.KV("hysteria2", fmt.Sprintf("%d/udp, port hopping: %s", s.HyPort, orDash(s.HopRange)))
+	ui.KV("vless vision", fmt.Sprintf("%d/tcp, SNI %s", s.VisionPort, s.SNI))
 	ui.KV("vless xhttp", fmt.Sprintf("%d/tcp, SNI %s", s.XrayPort, s.SNI))
 	ui.KV("vless grpc", fmt.Sprintf("%d/tcp, SNI %s", s.GRPCPort, s.SNI))
 	ui.KV("подписки", fmt.Sprintf("https://%s:%d/...", s.Host, s.SubPort))

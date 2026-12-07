@@ -26,6 +26,9 @@ func hyLink(s *state.State, c *state.Client, ports, label string) string {
 	q.Set("obfs-password", s.HyObfs)
 	q.Set("sni", s.SNI)
 	q.Set("insecure", "1") // self-signed; salamander already authenticates the server
+	if s.HopRange != "" {
+		q.Set("hop_interval", "30s")
+	}
 	return fmt.Sprintf("hysteria2://%s:%s@%s:%s/?%s#%s", c.Name, c.HyPass, s.Host, ports,
 		q.Encode(), url.PathEscape(s.Name+" "+label))
 }
@@ -45,6 +48,10 @@ func vless(s *state.State, uuid, sid string, port int, label string, transport u
 		q.Encode(), url.PathEscape(s.Name+" "+label))
 }
 
+func VisionLink(s *state.State, c *state.Client) string {
+	return vless(s, c.UUID, c.ShortID, s.VisionPort, "vision", url.Values{"type": {"tcp"}, "flow": {"xtls-rprx-vision"}})
+}
+
 func XHTTPLink(s *state.State, c *state.Client) string {
 	return vless(s, c.UUID, c.ShortID, s.XrayPort, "xhttp", url.Values{"type": {"xhttp"}, "path": {s.XHTTPPath}, "mode": {"auto"}})
 }
@@ -57,11 +64,10 @@ func grpcLink(s *state.State, uuid, sid, label string) string {
 	return vless(s, uuid, sid, s.GRPCPort, label, url.Values{"type": {"grpc"}, "serviceName": {s.GRPCService}, "mode": {"gun"}})
 }
 
-// Links go into the subscription. XHTTP is left out: Hiddify 5.5 XHTTP does not
-// reach the pinned Xray 26.6.27 (REALITY via gRPC with the same keys works).
-// Bring it back once Xray can be updated (see state.XrayHold) and it is retested.
+// Links go into the subscription. XHTTP is left out: upstream sing-box does not
+// support it, and Hiddify's fork could not reach the pinned Xray 26.6.27.
 func Links(s *state.State, c *state.Client) []string {
-	return []string{HyLink(s, c), GRPCLink(s, c)}
+	return []string{VisionLink(s, c), HyLink(s, c), GRPCLink(s, c)}
 }
 
 func SubURL(s *state.State, c *state.Client) string {
